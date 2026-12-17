@@ -1,0 +1,811 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Suricata Clicker</title>
+<meta name="claude:search" content="Suricata Clicker é um jogo de cliques ao estilo Cookie Clicker. Fazes festinhas a uma suricata de peluche para juntar larvas, compras ajudantes, tocas e oásis, desbloqueias melhorias e conquistas, apanhas larvas douradas e gastas moedas num mercado de melhorias permanentes. Tem um ecrã Como jogar com as regras. O progresso fica guardado no browser. Visual de pôr do sol no deserto.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* Layout: palco do pôr do sol à esquerda com a suricata, loja e melhorias numa coluna à direita; empilha em ecrãs estreitos. */
+:root {
+  --night: #181d3c;
+  --panel: #222850;
+  --row: #2d3566;
+  --row-hover: #38427a;
+  --ink: #f6ecd9;
+  --ink-soft: #b9b4d4;
+  --sun: #ff9a4d;
+  --gold: #ffd35c;
+  --good: #8fe3a0;
+  --bad: #ff9b9b;
+  --fur: #c9a06b;
+  --font-display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--night);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-x: hidden;
+}
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 420px); height: 100%; }
+
+/* palco */
+.stage {
+  position: relative; overflow: hidden; min-width: 0;
+  background: linear-gradient(#171b3d 0%, #2f2f6b 42%, #c8647a 72%, #f0a460 100%);
+  display: flex; flex-direction: column;
+  user-select: none; -webkit-user-select: none;
+}
+.stars { position: absolute; top: 0; left: 0; width: 2px; height: 2px; border-radius: 50%; background: #fff;
+  box-shadow: 40px 60px #fff, 120px 30px #ffffffaa, 210px 90px #fff, 320px 40px #ffffffaa, 430px 110px #fff,
+    520px 50px #fff, 610px 130px #ffffffaa, 90px 150px #ffffffaa, 700px 70px #fff, 280px 160px #fff, 380px 20px #fff, 560px 20px #ffffffaa; }
+.sun { position: absolute; left: 50%; bottom: 17%; width: min(78%, 460px); aspect-ratio: 1; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(circle, #ffe3a0 0%, #ffbd6b 52%, #ff8f5e 100%); opacity: .92; }
+.dune { position: absolute; left: -10%; right: -10%; bottom: -8%; height: 26%; background: #4b2c45; border-radius: 50% 50% 0 0 / 70% 70% 0 0; }
+.dune.back { bottom: 2%; height: 20%; background: #7a3f55; left: -30%; right: 25%; }
+.stage-inner { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding-block: 14px 18px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); min-height: 0; }
+.brand { font-family: var(--font-display); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: var(--gold); }
+.name-in { width: min(100%, 380px); text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 26px; color: var(--ink);
+  background: transparent; border: 2px dashed transparent; border-radius: 10px; padding: 0 8px; }
+.name-in:hover, .name-in:focus { border-color: #ffffff55; }
+.counter { text-align: center; margin-top: 2px; }
+.counter .big { font-family: var(--font-display); font-weight: 800; font-size: clamp(34px, 6vw, 52px); line-height: 1.05; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 #00000055; }
+.counter .unit { font-weight: 800; font-size: 15px; color: var(--ink); opacity: .85; }
+.counter .rate { font-size: 14px; color: #ffe9c4; font-variant-numeric: tabular-nums; }
+.buffs { min-height: 30px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.buff { background: #000000aa; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 2px 10px; font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; }
+.meerkat-wrap { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; }
+.meerkat { background: none; border: 0; padding: 0; width: min(78%, 330px); max-height: 100%; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transform-origin: 50% 100%; }
+.meerkat svg { display: block; width: 100%; height: auto; max-height: 100%; }
+.meerkat:hover { filter: brightness(1.06); }
+.hint { font-size: 12px; color: #ffe9c4; opacity: .85; text-align: center; }
+
+.float { position: absolute; z-index: 5; pointer-events: none; font-family: var(--font-display); font-weight: 800; font-size: 22px; color: #fff; text-shadow: 0 2px 0 #3a1a30, 0 0 8px #00000066; white-space: nowrap; }
+.float.gold { color: var(--gold); font-size: 26px; }
+.rain { position: absolute; z-index: 1; width: 12px; height: 5px; border-radius: 3px; background: #efd86f; opacity: .85; pointer-events: none; }
+.golden { position: absolute; z-index: 6; width: 64px; height: 64px; border: 0; padding: 0; border-radius: 50%; background: radial-gradient(circle, #fff3b0 0%, #ffd35c 55%, #f0a21b 100%);
+  box-shadow: 0 0 0 6px #ffd35c55, 0 0 28px 8px #ffd35c99; animation: pulse 1.1s ease-in-out infinite; }
+.golden svg { width: 44px; height: 44px; margin: 10px; }
+@keyframes pulse { 50% { transform: scale(1.12); } }
+
+/* coluna da loja */
+.side { background: var(--panel); overflow-y: auto; min-width: 0; border-left: 4px solid #151a38; }
+.side-inner { display: flex; flex-direction: column; gap: 18px; padding-block: 14px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h2 { font-family: var(--font-display); font-weight: 800; font-size: 17px; margin: 0 0 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+h2 small { font-family: var(--font-body); font-weight: 600; font-size: 12px; color: var(--ink-soft); }
+.coin { display: inline-block; width: 13px; height: 7px; border-radius: 4px; background: #efd86f; margin-right: 5px; vertical-align: 1px; }
+
+.ups { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.ups .empty { grid-column: 1 / -1; color: var(--ink-soft); font-size: 13px; }
+.up { text-align: left; background: var(--row); border: 1px solid #ffffff14; border-radius: 10px; padding: 7px 9px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.up:hover { background: var(--row-hover); }
+.up b { font-size: 13px; }
+.up span { font-size: 12px; color: var(--ink-soft); }
+.up .cost, .bld .cost { font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--bad); }
+.up.afford .cost, .bld.afford .cost { color: var(--good); }
+.up:not(.afford) { opacity: .72; }
+
+.qty { display: inline-flex; gap: 4px; }
+.qty button { background: var(--row); border: 1px solid #ffffff14; border-radius: 8px; padding: 1px 9px; font-weight: 800; font-size: 12px; }
+.qty button[aria-pressed="true"] { background: var(--sun); color: #2a1020; }
+.shop { display: flex; flex-direction: column; gap: 6px; }
+.bld { width: 100%; text-align: left; background: var(--row); border: 1px solid #ffffff14; border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bld:hover { background: var(--row-hover); }
+.bld .b-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bld .b-name { font-family: var(--font-display); font-weight: 800; font-size: 16px; line-height: 1.15; }
+.bld .b-desc { font-size: 12px; color: var(--ink-soft); }
+.bld .b-own { font-family: var(--font-display); font-weight: 800; font-size: 28px; color: #ffffff55; font-variant-numeric: tabular-nums; }
+.bld:not(.afford) .b-name { opacity: .8; }
+.bld.locked { cursor: default; opacity: .55; }
+.bld.locked:hover { background: var(--row); }
+.bld[hidden] { display: none; }
+
+.ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 5px; }
+.ach button { aspect-ratio: 1; border-radius: 8px; border: 1px solid #ffffff14; background: #1a1f44; color: #ffffff44; font-weight: 800; font-size: 15px; padding: 0; }
+.ach button.on { background: linear-gradient(#ffd35c, #f0a21b); color: #3a2208; }
+.ach-info { min-height: 38px; margin: 8px 0 0; font-size: 13px; color: var(--ink-soft); }
+dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
+dt { color: var(--ink-soft); }
+dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.reset { margin-top: 10px; background: transparent; border: 1px solid #ffffff33; border-radius: 8px; padding: 5px 12px; color: var(--ink-soft); font-size: 13px; }
+.reset.armed { border-color: var(--bad); color: var(--bad); }
+
+.coins-bar { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.coin-pill { background: #000000aa; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 2px 12px; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.coin-ico { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); box-shadow: inset -2px -2px 0 #c98a12; margin-right: 6px; vertical-align: -1px; }
+.market-btn { background: var(--sun); color: #2a1020; border: 0; border-radius: 999px; padding: 4px 16px; font-family: var(--font-display); font-weight: 800; font-size: 15px; }
+.market-btn:hover { filter: brightness(1.08); }
+.market { position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: var(--night);
+  padding-block: calc(14px + env(safe-area-inset-top, 0px)) calc(28px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.market-in { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.market-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.market h1 { font-family: var(--font-display); font-weight: 800; font-size: 28px; margin: 0; }
+.market p { margin: 0; color: var(--ink-soft); }
+.back-btn { background: var(--row); border: 1px solid #ffffff22; border-radius: 999px; padding: 6px 18px; font-weight: 800; }
+.back-btn:hover { background: var(--row-hover); }
+.mk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.mk { background: var(--panel); border: 1px solid #ffffff14; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mk b { font-family: var(--font-display); font-size: 18px; line-height: 1.15; }
+.mk .eff { font-size: 13px; }
+.mk .lvl { font-size: 12px; color: var(--gold); font-weight: 800; }
+.mk button { margin-top: auto; background: var(--sun); color: #2a1020; border: 0; border-radius: 10px; padding: 7px 10px; font-weight: 800; }
+.mk button:disabled { background: #ffffff22; color: var(--ink-soft); cursor: not-allowed; }
+.help-btn { background: var(--row); color: var(--ink); border: 1px solid #ffffff44; border-radius: 999px; padding: 4px 16px; font-family: var(--font-display); font-weight: 800; font-size: 15px; }
+.help-btn:hover { background: var(--row-hover); }
+.howto { display: flex; flex-direction: column; gap: 12px; }
+.howto section { background: var(--panel); border: 1px solid #ffffff14; border-radius: 14px; padding: 12px 14px; }
+.howto h2 { font-size: 18px; margin: 0 0 4px; }
+.howto p, .howto li { color: var(--ink); font-size: 15px; margin: 0; }
+.howto ul { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 3px; }
+.howto .gain { color: var(--gold); font-weight: 800; }
+.toasts { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 50; pointer-events: none; padding-inline: 16px; }
+.toast { background: #0d1030ee; border: 1px solid var(--gold); color: var(--ink); border-radius: 12px; padding: 8px 14px; font-weight: 800; font-size: 14px; max-width: 420px; text-align: center; animation: toast-in .25s ease-out; }
+.toast.out { opacity: 0; transition: opacity .45s; }
+@keyframes toast-in { from { transform: translateY(10px); opacity: 0; } }
+
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; height: auto; }
+  .stage { height: min(86vw, 520px); min-height: 440px; }
+  .side { overflow: visible; border-left: 0; border-top: 4px solid #151a38; }
+}
+@media (prefers-reduced-motion: reduce) { .golden { animation: none; } .toast { animation: none; } }
+</style>
+
+<div class="app">
+  <section class="stage" id="stage" aria-label="Palco da suricata">
+    <div class="stars" aria-hidden="true"></div>
+    <div class="sun" aria-hidden="true"></div>
+    <div class="dune back" aria-hidden="true"></div>
+    <div class="dune" aria-hidden="true"></div>
+    <div class="stage-inner">
+      <div class="brand">Suricata Clicker</div>
+      <label class="sr" for="nameIn" style="position:absolute;left:-9999px">Nome da toca</label>
+      <input class="name-in" id="nameIn" maxlength="24" autocomplete="off" spellcheck="false">
+      <div class="counter" aria-live="off">
+        <div class="big"><span id="count">0</span></div>
+        <div class="unit" id="unit">larvas</div>
+        <div class="rate">por segundo: <span id="lps">0</span></div>
+      </div>
+      <div class="coins-bar">
+        <span class="coin-pill"><i class="coin-ico"></i><span id="coins">0</span> moedas</span>
+        <button class="market-btn" id="marketBtn">Mercado</button>
+        <button class="help-btn" id="helpBtn">Como jogar</button>
+      </div>
+      <div class="buffs" id="buffs"></div>
+      <div class="meerkat-wrap">
+        <button class="meerkat" id="meerkat" aria-label="Fazer festinhas à suricata para ganhar larvas">
+          <svg viewBox="0 0 400 470" aria-hidden="true">
+            <ellipse cx="200" cy="445" rx="135" ry="17" fill="#2a1626" opacity=".5"/>
+            <path d="M282 396 C350 404 380 352 362 296" fill="none" stroke="#b78752" stroke-width="24" stroke-linecap="round"/>
+            <path d="M362 304 L362 296" fill="none" stroke="#4a3020" stroke-width="24" stroke-linecap="round"/>
+            <ellipse cx="200" cy="322" rx="102" ry="118" fill="#c9a06b"/>
+            <ellipse cx="200" cy="338" rx="68" ry="86" fill="#ecd3a8"/>
+            <ellipse cx="200" cy="350" rx="44" ry="54" fill="#a97d4e" opacity=".5"/>
+            <path d="M200 262 V398" fill="none" stroke="#8d6a3f" stroke-width="2.5" stroke-dasharray="6 6" opacity=".7"/>
+            <ellipse cx="148" cy="430" rx="38" ry="17" fill="#4a3020"/>
+            <ellipse cx="252" cy="430" rx="38" ry="17" fill="#4a3020"/>
+            <ellipse cx="104" cy="322" rx="21" ry="56" fill="#b78752" transform="rotate(12 104 322)"/>
+            <ellipse cx="296" cy="322" rx="21" ry="56" fill="#b78752" transform="rotate(-12 296 322)"/>
+            <circle cx="93" cy="372" r="16" fill="#4a3020"/>
+            <circle cx="307" cy="372" r="16" fill="#4a3020"/>
+            <ellipse cx="200" cy="172" rx="106" ry="94" fill="#c9a06b"/>
+            <ellipse cx="200" cy="112" rx="46" ry="20" fill="#dcbb88" opacity=".85"/>
+            <ellipse cx="106" cy="128" rx="21" ry="27" fill="#4a3020" transform="rotate(-20 106 128)"/>
+            <ellipse cx="294" cy="128" rx="21" ry="27" fill="#4a3020" transform="rotate(20 294 128)"/>
+            <ellipse cx="152" cy="170" rx="28" ry="37" fill="#3b2616" transform="rotate(14 152 170)"/>
+            <ellipse cx="248" cy="170" rx="28" ry="37" fill="#3b2616" transform="rotate(-14 248 170)"/>
+            <circle cx="152" cy="170" r="18" fill="#120b08"/>
+            <circle cx="248" cy="170" r="18" fill="#120b08"/>
+            <circle cx="159" cy="161" r="6.5" fill="#fff"/><circle cx="147" cy="178" r="3" fill="#fff"/>
+            <circle cx="255" cy="161" r="6.5" fill="#fff"/><circle cx="243" cy="178" r="3" fill="#fff"/>
+            <ellipse cx="200" cy="214" rx="47" ry="33" fill="#ecd3a8"/>
+            <ellipse cx="200" cy="197" rx="14" ry="9" fill="#2b1810"/>
+            <path d="M200 205 V217 M200 217 Q190 228 178 219 M200 217 Q210 228 222 219" fill="none" stroke="#2b1810" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="127" cy="216" rx="17" ry="10" fill="#ff8f9a" opacity=".55"/>
+            <ellipse cx="273" cy="216" rx="17" ry="10" fill="#ff8f9a" opacity=".55"/>
+            <path d="M200 100 V132" fill="none" stroke="#8d6a3f" stroke-width="2.5" stroke-dasharray="5 5" opacity=".6"/>
+          </svg>
+        </button>
+      </div>
+      <div class="hint">Clica na suricata. Apanha as larvas douradas que aparecem.</div>
+    </div>
+  </section>
+
+  <aside class="side" aria-label="Loja">
+    <div class="side-inner">
+      <section>
+        <h2>Melhorias <small id="upNote"></small></h2>
+        <div class="ups" id="ups"></div>
+      </section>
+      <section>
+        <h2>Loja
+          <span class="qty" role="group" aria-label="Quantidade a comprar">
+            <button data-q="1" aria-pressed="true">1</button>
+            <button data-q="10" aria-pressed="false">10</button>
+            <button data-q="100" aria-pressed="false">100</button>
+          </span>
+        </h2>
+        <div class="shop" id="shop"></div>
+      </section>
+      <section>
+        <h2>Conquistas <small id="achNote"></small></h2>
+        <div class="ach" id="ach"></div>
+        <p class="ach-info" id="achInfo">Toca numa conquista para veres o que é. Cada uma dá +1% de produção.</p>
+      </section>
+      <section>
+        <h2>Estatísticas</h2>
+        <dl id="stats"></dl>
+        <button class="reset" id="reset">Recomeçar do zero</button>
+      </section>
+    </div>
+  </aside>
+</div>
+<div class="market" id="market" hidden role="dialog" aria-modal="true" aria-labelledby="mkTitle">
+  <div class="market-in">
+    <div class="market-head">
+      <h1 id="mkTitle">Mercado das moedas</h1>
+      <button class="back-btn" id="marketBack">Voltar ao jogo</button>
+    </div>
+    <div><span class="coin-pill"><i class="coin-ico"></i><span id="mkCoins">0</span> moedas</span></div>
+    <p>Ganhas moedas ao apanhar larvas douradas (3), ao desbloquear conquistas (2) e a cada 100 cliques na suricata (1). As melhorias do mercado são permanentes e valem para tudo.</p>
+    <div class="mk-grid" id="mkGrid"></div>
+  </div>
+</div>
+<div class="market" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="market-in">
+    <div class="market-head">
+      <h1 id="helpTitle">Como jogar</h1>
+      <button class="back-btn" id="helpBack">Voltar ao jogo</button>
+    </div>
+    <div class="howto">
+      <section>
+        <h2>O objetivo</h2>
+        <p>Junta o máximo de larvas possível para a tua suricata. Começas a clicar e acabas com uma toca inteira a trabalhar por ti.</p>
+      </section>
+      <section>
+        <h2>1. Clica na suricata</h2>
+        <p>Cada clique dá-te larvas. Os números a subir mostram quanto ganhaste. Compra melhorias para cada clique valer mais.</p>
+      </section>
+      <section>
+        <h2>2. Compra na Loja</h2>
+        <ul>
+          <li>Patinhas, suricatas ajudantes, tocas e oásis produzem larvas sozinhos, a cada segundo.</li>
+          <li>Os botões 1, 10 e 100 mudam quantos compras de uma vez.</li>
+          <li>Cada compra deixa o seguinte 15% mais caro.</li>
+          <li>Verde quer dizer que tens larvas para comprar. Vermelho quer dizer que ainda faltam.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>3. Melhorias</h2>
+        <p>Vão aparecendo à medida que jogas. Pagam-se com larvas e dobram o que cada clique ou cada edifício produz.</p>
+      </section>
+      <section>
+        <h2>Larvas douradas</h2>
+        <p>De vez em quando aparece uma larva dourada a brilhar no palco. Tens uns 13 segundos para clicar nela. Dá um bónus à sorte:</p>
+        <ul>
+          <li>Banquete: a produção fica ×7 durante 30 segundos.</li>
+          <li>Sorte: ganhas larvas de repente.</li>
+          <li>Festim de cliques: cada clique vale ×777 durante 10 segundos.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Como ganhar moedas</h2>
+        <ul>
+          <li><span class="gain">+3 moedas</span> cada vez que apanhas uma larva dourada.</li>
+          <li><span class="gain">+2 moedas</span> cada vez que desbloqueias uma conquista.</li>
+          <li><span class="gain">+1 moeda</span> a cada 100 cliques na suricata.</li>
+        </ul>
+        <p style="margin-top:8px">As moedas gastam-se no botão <b>Mercado</b>, em melhorias permanentes: mais produção, cliques mais fortes, preços mais baixos, larvas douradas mais frequentes e mais.</p>
+      </section>
+      <section>
+        <h2>Conquistas</h2>
+        <p>Desbloqueiam-se ao juntar larvas, fazer cliques e comprar edifícios. Cada uma dá +1% de produção e 2 moedas. Toca num quadrado para veres o que é.</p>
+      </section>
+      <section>
+        <h2>Guardar</h2>
+        <p>O jogo guarda-se sozinho neste browser. Se fechares e voltares, a toca continua a produzir um pouco enquanto estiveste fora. O botão Recomeçar do zero apaga tudo.</p>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'suricata-clicker-v1';
+  var $ = function (s) { return document.querySelector(s); };
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+
+  function fmt(n, dec) {
+    if (!isFinite(n)) return '∞';
+    if (n < 1e6) return n.toLocaleString('pt-PT', { maximumFractionDigits: dec || 0 });
+    var e = Math.min(Math.floor(Math.log10(n) / 3), SUF.length - 1);
+    return (n / Math.pow(10, e * 3)).toLocaleString('pt-PT', { maximumFractionDigits: 2 }) + ' ' + SUF[e];
+  }
+  function fmtRate(n) { return fmt(n, n < 100 ? 1 : 0); }
+  function fmtTime(s) {
+    s = Math.floor(s);
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return h ? h + ' h ' + m + ' min' : m ? m + ' min ' + (s % 60) + ' s' : s + ' s';
+  }
+
+  var B = [
+    { id: 'patinha', name: 'Patinha ajudante', base: 15, cps: 0.1, desc: 'Uma patinha extra a cavar larvas.' },
+    { id: 'ajudante', name: 'Suricata ajudante', base: 100, cps: 1, desc: 'Um amigo de peluche à procura de petiscos.' },
+    { id: 'toca', name: 'Toca', base: 1100, cps: 8, desc: 'Túneis cheios de insetos saborosos.' },
+    { id: 'vigia', name: 'Vigia da duna', base: 12000, cps: 47, desc: 'Fica de pé e avisa onde há larvas.' },
+    { id: 'termiteira', name: 'Termiteira', base: 130000, cps: 260, desc: 'Um buffet em forma de torre.' },
+    { id: 'oasis', name: 'Oásis', base: 1400000, cps: 1400, desc: 'Água, sombra e escaravelhos à vontade.' },
+    { id: 'safari', name: 'Safari de turistas', base: 20000000, cps: 7800, desc: 'Os turistas deixam migalhas por todo o lado.' },
+    { id: 'portal', name: 'Portal do Kalahari', base: 330000000, cps: 44000, desc: 'Larvas vindas de outras dunas.' },
+    { id: 'lua', name: 'Toca lunar', base: 5100000000, cps: 260000, desc: 'Larvas lunares. Ninguém sabe a que sabem.' }
+  ];
+  var TIERS = [{ n: 1, m: 10, name: 'Treino' }, { n: 10, m: 100, name: 'Reforço' }, { n: 25, m: 1000, name: 'Especialização' }, { n: 50, m: 10000, name: 'Maestria' }];
+
+  var S = fresh();
+  function fresh() {
+    return { larvas: 0, total: 0, clicks: 0, owned: {}, ups: [], ach: [], gold: 0, coins: 0, cup: {}, name: 'A toca da Suricata', played: 0, saved: Date.now() };
+  }
+  function num(v, d) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : d; }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return false;
+      var o = JSON.parse(raw), f = fresh();
+      f.larvas = num(o.larvas, 0); f.total = num(o.total, 0); f.clicks = num(o.clicks, 0);
+      f.gold = num(o.gold, 0); f.played = num(o.played, 0); f.saved = num(o.saved, Date.now());
+      if (typeof o.name === 'string') f.name = o.name.slice(0, 24);
+      if (Array.isArray(o.ups)) f.ups = o.ups.filter(function (x) { return typeof x === 'string'; });
+      if (Array.isArray(o.ach)) f.ach = o.ach.filter(function (x) { return typeof x === 'string'; });
+      B.forEach(function (b) { f.owned[b.id] = Math.floor(num(o.owned && o.owned[b.id], 0)); });
+      MK.forEach(function (m) { f.cup[m.id] = Math.min(Math.floor(num(o.cup && o.cup[m.id], 0)), m.max); });
+      f.coins = typeof o.coins === 'number' ? num(o.coins, 0) : f.ach.length * 2 + f.gold * 3;
+      S = f;
+      return true;
+    } catch (e) { return false; }
+  }
+  function save() {
+    try { S.saved = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  }
+
+  var upSet = {}, achSet = {};
+  function rebuildSets() {
+    upSet = {}; achSet = {};
+    S.ups.forEach(function (id) { upSet[id] = 1; });
+    S.ach.forEach(function (id) { achSet[id] = 1; });
+  }
+
+  /* melhorias */
+  var UPS = [];
+  [
+    ['c1', 'Patinhas fortes', 'Cada clique rende o dobro.', 100, function () { return S.clicks >= 10; }],
+    ['c2', 'Garras de aço', 'Cada clique rende o dobro.', 500, function () { return S.clicks >= 50; }],
+    ['c3', 'Mãos de mestre', 'Cada clique rende o dobro.', 10000, function () { return S.clicks >= 250; }],
+    ['c4', 'Toque dourado', 'Cada clique rende o dobro.', 100000, function () { return S.clicks >= 1000; }],
+    ['p1', 'Cliques gulosos', 'Cada clique rende mais 1% da produção por segundo.', 50000, function () { return S.total >= 10000; }],
+    ['p2', 'Cliques famintos', 'Cada clique rende mais 1% da produção por segundo.', 5000000, function () { return S.total >= 1e6; }],
+    ['p3', 'Cliques insaciáveis', 'Cada clique rende mais 1% da produção por segundo.', 500000000, function () { return S.total >= 1e8; }]
+  ].forEach(function (u) { UPS.push({ id: u[0], name: u[1], desc: u[2], cost: u[3], req: u[4] }); });
+  B.forEach(function (b) {
+    TIERS.forEach(function (t, i) {
+      UPS.push({
+        id: 't:' + b.id + ':' + i, name: t.name + ': ' + b.name, desc: b.name + ' produz o dobro.', cost: b.base * t.m,
+        req: function () { return (S.owned[b.id] || 0) >= t.n; }
+      });
+    });
+  });
+  function bMult(id) {
+    var m = 1;
+    for (var i = 0; i < TIERS.length; i++) if (upSet['t:' + id + ':' + i]) m *= 2;
+    return m;
+  }
+
+  /* conquistas */
+  var ACH = [];
+  [[1, 'Primeira dentada'], [100, 'Petisco'], [1000, 'Lanche'], [10000, 'Banquete'], [100000, 'Festim'], [1e6, 'Barriga cheia'],
+    [1e7, 'Glutona'], [1e8, 'Rainha da duna'], [1e9, 'Lenda do Kalahari'], [1e10, 'Estômago cósmico'], [1e12, 'Larva infinita']]
+    .forEach(function (a) { ACH.push({ id: 't' + a[0], name: a[1], desc: 'Junta ' + fmt(a[0]) + ' larvas no total.', test: function () { return S.total >= a[0]; } }); });
+  [[1, 'Festinha'], [100, 'Dedo ágil'], [1000, 'Dedo de aço'], [10000, 'Dedo lendário']]
+    .forEach(function (a) { ACH.push({ id: 'k' + a[0], name: a[1], desc: 'Faz ' + fmt(a[0]) + ' clique' + (a[0] > 1 ? 's' : '') + ' na suricata.', test: function () { return S.clicks >= a[0]; } }); });
+  B.forEach(function (b) {
+    ACH.push({ id: 'b1' + b.id, name: 'Estreia: ' + b.name, desc: 'Tem 1 × ' + b.name + '.', test: function () { return (S.owned[b.id] || 0) >= 1; } });
+    ACH.push({ id: 'b25' + b.id, name: 'Veterana: ' + b.name, desc: 'Tem 25 × ' + b.name + '.', test: function () { return (S.owned[b.id] || 0) >= 25; } });
+  });
+  [[1, 'Brilho!'], [7, 'Caçadora de ouro'], [27, 'Rainha das larvas douradas']]
+    .forEach(function (a) { ACH.push({ id: 'g' + a[0], name: a[1], desc: 'Apanha ' + a[0] + ' larva' + (a[0] > 1 ? 's' : '') + ' dourada' + (a[0] > 1 ? 's' : '') + '.', test: function () { return S.gold >= a[0]; } }); });
+
+  /* mercado de moedas */
+  var MK = [
+    { id: 'prod', name: 'Digestão rápida', max: 10, desc: 'A produção de larvas sobe 10% por nível.', eff: function (l) { return '+' + (l * 10) + '% de produção'; }, cost: function (l) { return 3 + l * 2; } },
+    { id: 'click', name: 'Patas de ferro', max: 10, desc: 'Cada clique rende mais 25% por nível.', eff: function (l) { return '+' + (l * 25) + '% por clique'; }, cost: function (l) { return 3 + l * 2; } },
+    { id: 'shop', name: 'Regateio', max: 10, desc: 'Os edifícios custam 2% menos por nível.', eff: function (l) { return '-' + (l * 2) + '% nos preços'; }, cost: function (l) { return 4 + l * 3; } },
+    { id: 'gold', name: 'Faro dourado', max: 5, desc: 'As larvas douradas aparecem 10% mais depressa por nível.', eff: function (l) { return '-' + (l * 10) + '% de espera'; }, cost: function (l) { return 5 + l * 4; } },
+    { id: 'buff', name: 'Banquetes longos', max: 5, desc: 'Os bónus das larvas douradas duram 20% mais por nível.', eff: function (l) { return '+' + (l * 20) + '% de duração'; }, cost: function (l) { return 5 + l * 4; } },
+    { id: 'away', name: 'Soneca produtiva', max: 5, desc: 'Produzes mais enquanto estás fora (começa nos 50%), +10% por nível.', eff: function (l) { return (50 + l * 10) + '% fora do jogo'; }, cost: function (l) { return 4 + l * 3; } }
+  ];
+  function mkLvl(id) { return (S.cup && S.cup[id]) || 0; }
+
+  /* buffs */
+  var buffs = [];
+  function addBuff(id, name, kind, mult, secs) {
+    buffs = buffs.filter(function (b) { return b.id !== id; });
+    buffs.push({ id: id, name: name, kind: kind, mult: mult, until: Date.now() + secs * 1000 * (1 + 0.2 * mkLvl('buff')) });
+  }
+  function buffMult(kind) {
+    var m = 1;
+    buffs.forEach(function (b) { if (b.kind === kind) m *= b.mult; });
+    return m;
+  }
+
+  /* cálculos */
+  var lps = 0, clickVal = 1;
+  function recalc() {
+    var base = 0;
+    B.forEach(function (b) { base += (S.owned[b.id] || 0) * b.cps * bMult(b.id); });
+    var ach = 1 + S.ach.length * 0.01;
+    lps = base * ach * buffMult('prod') * (1 + 0.1 * mkLvl('prod'));
+    var cm = 1, pct = 0;
+    ['c1', 'c2', 'c3', 'c4'].forEach(function (id) { if (upSet[id]) cm *= 2; });
+    ['p1', 'p2', 'p3'].forEach(function (id) { if (upSet[id]) pct += 0.01; });
+    clickVal = (cm + pct * lps) * buffMult('click') * (1 + 0.25 * mkLvl('click'));
+  }
+  function costFor(b, qty) {
+    var n = S.owned[b.id] || 0;
+    return Math.ceil(b.base * Math.pow(1.15, n) * (Math.pow(1.15, qty) - 1) / 0.15 * (1 - 0.02 * mkLvl('shop')));
+  }
+
+  var qty = 1;
+  var stage = $('#stage'), meerkat = $('#meerkat');
+
+  function floatText(x, y, txt, cls) {
+    var el = document.createElement('div');
+    el.className = 'float' + (cls ? ' ' + cls : '');
+    el.textContent = txt;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    stage.appendChild(el);
+    if (el.animate) {
+      var a = el.animate([{ transform: 'translate(-50%,0)', opacity: 1 }, { transform: 'translate(-50%,' + (reduce ? -20 : -80) + 'px)', opacity: 0 }], { duration: reduce ? 500 : 900, easing: 'ease-out' });
+      a.onfinish = function () { el.remove(); };
+    } else setTimeout(function () { el.remove(); }, 900);
+  }
+  function toast(msg) {
+    var t = document.createElement('div');
+    t.className = 'toast'; t.textContent = msg;
+    $('#toasts').appendChild(t);
+    setTimeout(function () { t.classList.add('out'); }, 3200);
+    setTimeout(function () { t.remove(); }, 3800);
+  }
+  function gain(n) { S.larvas += n; S.total += n; }
+
+  meerkat.addEventListener('click', function (e) {
+    recalc();
+    var v = clickVal;
+    gain(v); S.clicks++;
+    if (S.clicks % 100 === 0) { S.coins++; toast('+1 moeda por 100 cliques'); }
+    var r = stage.getBoundingClientRect(), x, y;
+    if (e.clientX === 0 && e.clientY === 0) { var m = meerkat.getBoundingClientRect(); x = m.left + m.width / 2 - r.left; y = m.top + m.height / 3 - r.top; }
+    else { x = e.clientX - r.left; y = e.clientY - r.top; }
+    floatText(x + (Math.random() * 30 - 15), y - 10, '+' + fmtRate(v));
+    if (meerkat.animate && !reduce) meerkat.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.05,.95)' }, { transform: 'scale(1,1)' }], { duration: 140, easing: 'ease-out' });
+  });
+
+  /* larva dourada */
+  var LARVA_SVG = '<svg viewBox="0 0 44 44" aria-hidden="true"><g fill="#a86a0a"><ellipse cx="9" cy="24" rx="6" ry="7"/><ellipse cx="18" cy="22" rx="6.5" ry="8"/><ellipse cx="28" cy="22" rx="6.5" ry="8"/><ellipse cx="36" cy="24" rx="5" ry="6.5"/></g><circle cx="7" cy="22" r="1.6" fill="#fff"/></svg>';
+  function spawnGold() {
+    if (!document.hidden) {
+      var el = document.createElement('button');
+      el.className = 'golden'; el.innerHTML = LARVA_SVG;
+      el.setAttribute('aria-label', 'Larva dourada! Clica para um bónus');
+      el.style.left = (8 + Math.random() * 78) + '%';
+      el.style.top = (22 + Math.random() * 48) + '%';
+      el.addEventListener('click', function (e) { e.stopPropagation(); popGold(el); });
+      stage.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 13000);
+    }
+    scheduleGold();
+  }
+  function scheduleGold() { setTimeout(spawnGold, (60 + Math.random() * 90) * 1000 * (1 - 0.1 * mkLvl('gold'))); }
+  function popGold(el) {
+    var r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    var x = r.left + r.width / 2 - s.left, y = r.top - s.top;
+    el.remove();
+    S.gold++; S.coins += 3;
+    recalc();
+    var roll = Math.random(), msg;
+    if (roll < 0.5) { addBuff('banquete', 'Banquete ×7', 'prod', 7, 30); msg = 'Banquete! Produção ×7 durante 30 s'; }
+    else if (roll < 0.8) {
+      var g = Math.min(S.larvas * 0.15, lps * 900) + 13;
+      gain(g); msg = 'Sorte! +' + fmt(g) + ' larvas';
+    } else { addBuff('festim', 'Festim de cliques ×777', 'click', 777, 10); msg = 'Festim de cliques! Cada clique ×777 durante 10 s'; }
+    floatText(x, y, msg, 'gold');
+    toast(msg + ' (+3 moedas)');
+  }
+
+  /* chuva de larvas no fundo */
+  var rainCount = 0;
+  setInterval(function () {
+    if (reduce || document.hidden || lps <= 0) return;
+    var max = Math.min(30, 2 + Math.log10(lps + 1) * 6);
+    if (rainCount >= max) return;
+    var el = document.createElement('div');
+    el.className = 'rain';
+    el.style.left = (Math.random() * 96) + '%';
+    el.style.top = '-12px';
+    stage.insertBefore(el, stage.querySelector('.stage-inner'));
+    rainCount++;
+    var h = stage.clientHeight;
+    if (!el.animate) { el.remove(); rainCount--; return; }
+    var a = el.animate([{ transform: 'translateY(0) rotate(0deg)' }, { transform: 'translateY(' + (h + 20) + 'px) rotate(' + (Math.random() * 360 - 180) + 'deg)' }], { duration: 5000 + Math.random() * 4000, easing: 'linear' });
+    a.onfinish = function () { el.remove(); rainCount--; };
+  }, 450);
+
+  /* interface: loja */
+  var shop = $('#shop');
+  B.forEach(function (b) {
+    var btn = document.createElement('button');
+    btn.className = 'bld'; btn.dataset.id = b.id; btn.hidden = true;
+    btn.innerHTML = '<span class="b-main"><span class="b-name"></span><span class="b-desc"></span><span class="cost"><i class="coin"></i><em></em></span></span><span class="b-own"></span>';
+    shop.appendChild(btn);
+  });
+  shop.addEventListener('click', function (e) {
+    var btn = e.target.closest('.bld');
+    if (!btn || btn.classList.contains('locked')) return;
+    var b = B.filter(function (x) { return x.id === btn.dataset.id; })[0];
+    var c = costFor(b, qty);
+    if (S.larvas >= c) { S.larvas -= c; S.owned[b.id] = (S.owned[b.id] || 0) + qty; recalc(); updateUI(true); }
+  });
+  document.querySelectorAll('.qty button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      qty = parseInt(btn.dataset.q, 10);
+      document.querySelectorAll('.qty button').forEach(function (o) { o.setAttribute('aria-pressed', o === btn ? 'true' : 'false'); });
+      updateUI(true);
+    });
+  });
+
+  function updateShop() {
+    var last = -1;
+    B.forEach(function (b, i) { if ((S.owned[b.id] || 0) > 0 || S.total >= b.base * 0.5) last = i; });
+    var rows = shop.children;
+    B.forEach(function (b, i) {
+      var row = rows[i];
+      if (i > last + 1) { row.hidden = true; return; }
+      row.hidden = false;
+      var locked = i === last + 1;
+      row.classList.toggle('locked', locked);
+      var name = row.querySelector('.b-name'), desc = row.querySelector('.b-desc'), cost = row.querySelector('em'), own = row.querySelector('.b-own');
+      if (locked) {
+        name.textContent = '???'; desc.textContent = 'Ainda não descobriste isto.'; cost.textContent = fmt(b.base); own.textContent = '';
+        row.classList.remove('afford'); row.disabled = true;
+        return;
+      }
+      row.disabled = false;
+      var c = costFor(b, qty);
+      name.textContent = b.name;
+      desc.textContent = b.desc + ' (+' + fmtRate(b.cps * bMult(b.id)) + '/s cada)';
+      cost.textContent = fmt(c);
+      own.textContent = S.owned[b.id] || '';
+      row.classList.toggle('afford', S.larvas >= c);
+    });
+  }
+
+  /* interface: melhorias */
+  var upsEl = $('#ups'), upKey = '';
+  upsEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('.up');
+    if (!btn) return;
+    var u = UPS.filter(function (x) { return x.id === btn.dataset.id; })[0];
+    if (u && !upSet[u.id] && S.larvas >= u.cost) {
+      S.larvas -= u.cost; S.ups.push(u.id); upSet[u.id] = 1; recalc(); updateUI(true);
+    }
+  });
+  function updateUps() {
+    var avail = UPS.filter(function (u) { return !upSet[u.id] && u.req(); }).sort(function (a, b) { return a.cost - b.cost; });
+    var shown = avail.slice(0, 12);
+    var key = shown.map(function (u) { return u.id; }).join(',');
+    if (key !== upKey) {
+      upKey = key;
+      upsEl.innerHTML = '';
+      if (!shown.length) {
+        var p = document.createElement('div'); p.className = 'empty'; p.textContent = 'Sem melhorias por agora. Continua a clicar e a comprar.'; upsEl.appendChild(p);
+      }
+      shown.forEach(function (u) {
+        var btn = document.createElement('button');
+        btn.className = 'up'; btn.dataset.id = u.id; btn.title = u.desc;
+        var b = document.createElement('b'); b.textContent = u.name;
+        var d = document.createElement('span'); d.textContent = u.desc;
+        var c = document.createElement('span'); c.className = 'cost'; c.innerHTML = '<i class="coin"></i>'; c.appendChild(document.createTextNode(fmt(u.cost)));
+        btn.appendChild(b); btn.appendChild(d); btn.appendChild(c);
+        upsEl.appendChild(btn);
+      });
+    }
+    var btns = upsEl.querySelectorAll('.up');
+    shown.forEach(function (u, i) { if (btns[i]) btns[i].classList.toggle('afford', S.larvas >= u.cost); });
+    $('#upNote').textContent = avail.length > 12 ? '+' + (avail.length - 12) + ' por desbloquear' : '';
+  }
+
+  /* interface: conquistas */
+  var achEl = $('#ach');
+  ACH.forEach(function (a, i) {
+    var btn = document.createElement('button');
+    btn.dataset.i = i; btn.textContent = '?'; btn.setAttribute('aria-label', 'Conquista bloqueada');
+    achEl.appendChild(btn);
+  });
+  achEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var a = ACH[+btn.dataset.i];
+    $('#achInfo').textContent = achSet[a.id] ? a.name + ': ' + a.desc : 'Conquista escondida. ' + a.desc;
+  });
+  function updateAch(silent) {
+    var changed = false;
+    ACH.forEach(function (a) {
+      if (!achSet[a.id] && a.test()) {
+        achSet[a.id] = 1; S.ach.push(a.id); changed = true;
+        if (!silent) { S.coins += 2; toast('Conquista: ' + a.name + ' (+2 moedas)'); }
+      }
+    });
+    var btns = achEl.children;
+    ACH.forEach(function (a, i) {
+      var on = !!achSet[a.id];
+      btns[i].classList.toggle('on', on);
+      btns[i].textContent = on ? '★' : '?';
+      btns[i].setAttribute('aria-label', on ? 'Conquista: ' + a.name : 'Conquista bloqueada');
+    });
+    $('#achNote').textContent = S.ach.length + ' de ' + ACH.length + ' (+' + S.ach.length + '% produção)';
+    if (changed) recalc();
+  }
+
+  function updateStats() {
+    var rows = [
+      ['Larvas ganhas', fmt(S.total)], ['Cliques na suricata', fmt(S.clicks)], ['Larvas douradas', fmt(S.gold)],
+      ['Valor de cada clique', fmtRate(clickVal)], ['Tempo de jogo', fmtTime(S.played)]
+    ];
+    $('#stats').innerHTML = rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('');
+  }
+  function updateBuffs() {
+    var now = Date.now();
+    $('#buffs').innerHTML = buffs.map(function (b) { return '<span class="buff">' + b.name + ' · ' + Math.max(0, Math.ceil((b.until - now) / 1000)) + ' s</span>'; }).join('');
+  }
+
+  var lastCount = '', lastLps = '', lastCoins = '';
+  function updateUI(force) {
+    var c = fmt(Math.floor(S.larvas));
+    if (c !== lastCount) { $('#count').textContent = c; lastCount = c; }
+    var l = fmtRate(lps);
+    if (l !== lastLps) { $('#lps').textContent = l; lastLps = l; }
+    $('#unit').textContent = Math.floor(S.larvas) === 1 ? 'larva' : 'larvas';
+    var co = fmt(S.coins);
+    if (co !== lastCoins) { $('#coins').textContent = co; $('#mkCoins').textContent = co; lastCoins = co; updateMarket(); }
+    if (force) { updateShop(); updateUps(); updateStats(); }
+  }
+
+  /* ciclo principal */
+  var lastT = Date.now(), slow = 0;
+  function frame() {
+    var now = Date.now(), dt = Math.min(Math.max((now - lastT) / 1000, 0), 1800);
+    lastT = now;
+    var before = buffs.length;
+    buffs = buffs.filter(function (b) { return b.until > now; });
+    recalc();
+    var g = lps * dt;
+    if (g > 0) gain(g);
+    S.played += dt;
+    updateUI(false);
+    slow += dt;
+    if (slow >= 0.2 || buffs.length !== before) {
+      slow = 0;
+      updateShop(); updateUps(); updateStats(); updateBuffs(); updateAch(false);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* mercado: interface */
+  var mkGrid = $('#mkGrid'), marketEl = $('#market');
+  function buildMarket() {
+    mkGrid.innerHTML = '';
+    MK.forEach(function (m) {
+      var card = document.createElement('div');
+      card.className = 'mk'; card.dataset.id = m.id;
+      card.innerHTML = '<b></b><span class="eff"></span><span class="lvl"></span><button></button>';
+      mkGrid.appendChild(card);
+    });
+  }
+  function updateMarket() {
+    MK.forEach(function (m, i) {
+      var card = mkGrid.children[i];
+      if (!card) return;
+      var l = mkLvl(m.id), maxed = l >= m.max, c = maxed ? 0 : m.cost(l);
+      card.children[0].textContent = m.name;
+      card.children[1].textContent = m.desc;
+      card.children[2].textContent = 'Nível ' + l + ' de ' + m.max + (l ? ' · ' + m.eff(l) : '');
+      var btn = card.children[3];
+      btn.textContent = maxed ? 'Nível máximo' : 'Comprar · ' + c + ' moedas';
+      btn.disabled = maxed || S.coins < c;
+    });
+  }
+  mkGrid.addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn || btn.disabled) return;
+    var id = btn.parentNode.dataset.id;
+    var m = MK.filter(function (x) { return x.id === id; })[0];
+    var l = mkLvl(id);
+    if (!m || l >= m.max) return;
+    var c = m.cost(l);
+    if (S.coins < c) return;
+    S.coins -= c; S.cup[id] = l + 1;
+    recalc(); updateMarket(); updateUI(true);
+    toast(m.name + ': nível ' + (l + 1));
+  });
+  $('#marketBtn').addEventListener('click', function () { marketEl.hidden = false; updateMarket(); $('#marketBack').focus(); });
+  function closeMarket() { marketEl.hidden = true; $('#marketBtn').focus(); }
+  $('#marketBack').addEventListener('click', closeMarket);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !marketEl.hidden) closeMarket(); });
+
+  /* como jogar */
+  var helpEl = $('#help');
+  function closeHelp() { helpEl.hidden = true; $('#helpBtn').focus(); }
+  $('#helpBtn').addEventListener('click', function () { helpEl.hidden = false; helpEl.scrollTop = 0; $('#helpBack').focus(); });
+  $('#helpBack').addEventListener('click', closeHelp);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !helpEl.hidden) closeHelp(); });
+
+  /* nome, guardar, recomeçar */
+  var nameIn = $('#nameIn');
+  nameIn.addEventListener('input', function () { S.name = nameIn.value; });
+  nameIn.addEventListener('blur', function () { if (!nameIn.value.trim()) { nameIn.value = 'A toca da Suricata'; S.name = nameIn.value; } });
+  var resetBtn = $('#reset'), armed = null;
+  resetBtn.addEventListener('click', function () {
+    if (!armed) {
+      resetBtn.textContent = 'Tens a certeza? Apaga tudo';
+      resetBtn.classList.add('armed');
+      armed = setTimeout(disarm, 4000);
+      return;
+    }
+    clearTimeout(armed); disarm();
+    S = fresh(); buffs = []; rebuildSets(); nameIn.value = S.name; upKey = '__';
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    recalc(); updateAch(true); updateUI(true); updateMarket();
+    toast('Jogo recomeçado.');
+  });
+  function disarm() { armed = null; resetBtn.textContent = 'Recomeçar do zero'; resetBtn.classList.remove('armed'); }
+  setInterval(save, 10000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
+  window.addEventListener('pagehide', save);
+
+  /* arranque */
+  var had = load();
+  rebuildSets();
+  nameIn.value = S.name;
+  recalc();
+  if (had) {
+    var away = Math.min((Date.now() - S.saved) / 1000, 3600);
+    if (away > 60 && lps > 0) {
+      var off = lps * away * (0.5 + 0.1 * mkLvl('away'));
+      gain(off);
+      toast('Bem-vinda de volta! A toca juntou ' + fmt(off) + ' larvas enquanto estiveste fora.');
+    }
+  }
+  updateAch(true);
+  recalc();
+  buildMarket();
+  updateUI(true);
+  updateMarket();
+  updateBuffs();
+  scheduleGold();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
